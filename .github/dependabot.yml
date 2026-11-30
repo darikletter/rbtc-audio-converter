@@ -13,6 +13,9 @@ updates:
       interval: "monthly"
     versioning-strategy: increase
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "npm"
     directory: "/docs"
@@ -20,3 +23,10 @@ updates:
       interval: "monthly"
     versioning-strategy: increase
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Docusaurus does not support TypeScript majors yet
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
