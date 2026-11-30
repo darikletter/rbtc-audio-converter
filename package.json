@@ -23,7 +23,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@mediabunny/mp3-encoder": "^1.50.3",
+    "@mediabunny/mp3-encoder": "^1.66.5",
     "electron-squirrel-startup": "^1.0.1",
     "mediabunny": "^1.50.0"
   },
