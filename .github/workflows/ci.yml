@@ -82,7 +82,7 @@ jobs:
       matrix:
         os:
           - macos-latest
-          - ubuntu-latest
+          - ubuntu-24.04
           - windows-latest
         arch:
           - x64
