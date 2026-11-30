@@ -1,7 +1,7 @@
 {
   "name": "rbtc-audio-converter",
   "productName": "rbtc-audio-converter",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "type": "module",
   "description": "The RBTC Audio Converter is a simple Electron application that allows users to convert audio files to different formats. It supports various audio formats and provides an easy-to-use interface for quick conversions.",
   "main": "src/index.js",
@@ -13,6 +13,7 @@
     "publish": "electron-forge publish",
     "lint": "eslint .",
     "test": "node --test tests/file-utils.test.js tests/async-utils.test.js tests/audio-utils.test.js tests/validation.test.js",
+    "test:e2e": "node --test tests/e2e/conversion.e2e.test.js",
     "test:coverage": "node --experimental-test-coverage --test tests/file-utils.test.js tests/async-utils.test.js tests/audio-utils.test.js tests/validation.test.js"
   },
   "keywords": [],
@@ -39,6 +40,7 @@
     "@eslint/js": "^10.0.1",
     "electron": "42.5.0",
     "eslint": "^10.7.0",
-    "globals": "^17.7.0"
+    "globals": "^17.7.0",
+    "playwright": "^1.65.1"
   }
 }

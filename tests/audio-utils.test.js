@@ -1,6 +1,21 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createTitle, cleanZoomAudioFile } from "../src/utils/audio-utils.js";
+import { Buffer } from "node:buffer";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Input, BlobSource, ALL_FORMATS } from "mediabunny";
+import { registerMp3Encoder } from "@mediabunny/mp3-encoder";
+import {
+  createTitle,
+  cleanZoomAudioFile,
+  processAudioFile,
+} from "../src/utils/audio-utils.js";
+import { makeWav } from "./helpers/make-wav.js";
+
+const logoPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../src/assets/rbtc-logo-1024px.png",
+);
 
 /**
  * Builds a Blob whose bytes contain the RIFF....WAVE signature at a given
@@ -68,5 +83,42 @@ describe("cleanZoomAudioFile", () => {
       () => cleanZoomAudioFile(corrupt),
       /Keine gueltige WAV-Signatur/,
     );
+  });
+});
+
+describe("processAudioFile", () => {
+  it("converts a Zoom WAV with a junk prefix into a tagged MP3 with cover", async () => {
+    registerMp3Encoder();
+
+    const result = await processAudioFile({
+      blobFile: new Blob([makeWav({ seconds: 1, prefixBytes: 50 })]),
+      tags: {
+        teacherAbbr: "MK",
+        teacherName: "Max Kletter",
+        city: "BER",
+        cityName: "Berlin",
+        subject: "FIQH",
+        subjectName: "Fiqh Basics",
+        formattedLesson: "03",
+      },
+      createdAt: new Date(2025, 4, 7),
+      logoPath,
+    });
+
+    assert.equal(result.hasErrors, false, result.error);
+    assert.equal(result.fileName, "250507 FIQH 03 BER MK.mp3");
+    assert.equal(Buffer.from(result.fileBuffer.slice(0, 3)).toString(), "ID3");
+
+    const mp3 = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(new Blob([result.fileBuffer])),
+    });
+    const tags = await mp3.getMetadataTags();
+    assert.equal(tags.title, "250507 Fiqh Basics 03 Berlin Max Kletter");
+    assert.equal(tags.artist, "Max Kletter");
+    assert.equal(tags.album, "Fiqh Basics");
+    assert.equal(tags.trackNumber, 3);
+    assert.ok(tags.images?.length > 0, "cover image is embedded");
+    assert.ok(Math.abs((await mp3.computeDuration()) - 1) < 0.2);
   });
 });
