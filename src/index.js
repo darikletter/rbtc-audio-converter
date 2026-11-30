@@ -18,7 +18,8 @@ import { validateBatchRequest } from "./utils/validation.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const downloadsPath = app.getPath("downloads");
+const downloadsPath =
+  process.env.RBTC_OUTPUT_DIR || app.getPath("downloads");
 const logoPath = path.resolve(__dirname, "./assets/rbtc-logo-1024px.png");
 
 registerMp3Encoder();
