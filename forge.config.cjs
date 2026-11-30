@@ -61,19 +61,6 @@ module.exports = {
       config: commonLinuxConfig,
     },
   ],
-  publishers: [
-    {
-      name: "@electron-forge/publisher-github",
-      config: {
-        repository: {
-          owner: "daribock",
-          name: "rbtc-audio-converter",
-        },
-        prerelease: false,
-        draft: true,
-      },
-    },
-  ],
   plugins: [
     {
       name: "@electron-forge/plugin-auto-unpack-natives",

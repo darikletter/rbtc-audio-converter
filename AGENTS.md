@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`daribock/rbtc-audio-converter`, via `gh`). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`darikletter/rbtc-audio-converter`, via `gh`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

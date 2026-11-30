@@ -11,7 +11,7 @@ The RBTC Audio Converter turns WAV files into MP3 files and adds the RBTC metada
 ## Download the app
 
 1. Open the GitHub repository.
-2. Go to **[Releases](https://github.com/daribock/rbtc-audio-converter/releases/latest)** on the right side of the repository page.
+2. Go to **[Releases](https://github.com/darikletter/rbtc-audio-converter/releases/latest)** on the right side of the repository page.
 3. Open the latest release.
 4. Scroll to **Assets**.
 5. Download the file that matches your operating system.
