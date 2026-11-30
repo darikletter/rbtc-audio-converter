@@ -23,9 +23,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@mediabunny/mp3-encoder": "^1.50.3",
+    "@mediabunny/mp3-encoder": "^1.66.5",
     "electron-squirrel-startup": "^1.0.1",
-    "mediabunny": "^1.50.0"
+    "mediabunny": "^1.66.5"
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.2",
@@ -39,8 +39,8 @@
     "@electron/fuses": "^1.8.0",
     "@eslint/js": "^10.0.1",
     "electron": "42.5.0",
-    "eslint": "^10.7.0",
-    "globals": "^17.7.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
     "playwright": "^1.65.1"
   }
 }
