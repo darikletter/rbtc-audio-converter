@@ -6,7 +6,7 @@ slug: /
 
 ## What it does
 
-The RBTC Audio Converter turns WAV files into MP3 files and adds the RBTC metadata and cover image automatically. You can select up to 15 files at once, choose the lesson number for each file, and convert them in one batch, with the option to process between 1 and 10 files in parallel (defaults to 2).
+The RBTC Audio Converter turns WAV and MP3 recordings into consistently named MP3 files and adds the RBTC metadata and cover image automatically. You can select up to 15 files at once, choose the lesson number for each file, and convert them in one batch, with the option to process between 1 and 10 files in parallel (defaults to 2).
 
 ## Download the app
 
@@ -41,7 +41,7 @@ On Windows, you may need to choose **More info** and then **Run anyway**.
 ## How to use it
 
 1. Open the app.
-2. Select your WAV files.
+2. Select your recordings (WAV or MP3). You can mix both formats in one batch.
 3. Set the lesson number for each file.
 4. Enter the shared metadata abbreviations and full names once: teacher, city, and subject.
 5. Optionally adjust the maximum number of parallel conversions (1-10).
@@ -52,11 +52,12 @@ On Windows, you may need to choose **More info** and then **Run anyway**.
 
 The app saves the converted MP3 files to your Downloads folder.
 
-Each file name uses the WAV file's original creation date, the subject abbreviation, lesson number, city abbreviation, and teacher abbreviation (e.g., `240625 CH 01 MN MM.mp3`), so the files stay organized. The full names are added as audio metadata.
+Each file name uses the recording's original creation date, the subject abbreviation, lesson number, city abbreviation, and teacher abbreviation (e.g., `240625 CH 01 MN MM.mp3`), so the files stay organized. The full names are added as audio metadata.
 
 ## Notes
 
-- Only WAV files are supported. (Malformed WAV files, such as those from Zoom with invalid headers, are automatically repaired).
+- WAV and MP3 recordings are supported. (Malformed WAV files, such as those from Zoom with invalid headers, are automatically repaired).
+- MP3 recordings are not re-encoded: their audio stays exactly as it is, only the name, metadata and cover image are replaced.
 - You can upload up to 15 files at a time.
 - Lesson numbers must be positive whole numbers and are automatically prepopulated sequentially starting from 1.
 - Lesson numbers must be unique across all files in a single batch.

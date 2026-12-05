@@ -8,12 +8,12 @@ const MAX_FILE_COUNT = config.MAX_FILE_COUNT;
 describe("validateBatchRequest", () => {
   it("returns error if batchItems is not an array", () => {
     const result = validateBatchRequest(null, {});
-    assert.equal(result.error, "Please select at least one .wav file.");
+    assert.equal(result.error, "Please select at least one recording.");
   });
 
   it("returns error if batchItems is empty", () => {
     const result = validateBatchRequest([], {});
-    assert.equal(result.error, "Please select at least one .wav file.");
+    assert.equal(result.error, "Please select at least one recording.");
   });
 
   it(`returns error if batchItems exceeds MAX_FILE_COUNT`, () => {
@@ -88,6 +88,41 @@ describe("validateBatchRequest", () => {
       result.error,
       "Teacher, city, and subject abbreviations and full names are required for batch conversion.",
     );
+  });
+
+  it("rejects recordings that are not WAV or MP3", () => {
+    const batchItems = [
+      { filePath: "/rec/lesson1.wav", lesson: "1" },
+      { filePath: "/rec/lesson2.flac", lesson: "2" },
+    ];
+    const sharedTags = {
+      teacher: "MS",
+      teacherName: "Mr. Smith",
+      city: "BER",
+      cityName: "Berlin",
+      subject: "M",
+      subjectName: "Math",
+    };
+    const result = validateBatchRequest(batchItems, sharedTags);
+    assert.equal(result.error, "Only .wav and .mp3 files are allowed.");
+  });
+
+  it("accepts a Batch mixing WAV and MP3 recordings, regardless of case", () => {
+    const batchItems = [
+      { filePath: "/rec/lesson1.WAV", lesson: "1" },
+      { filePath: "/rec/lesson2.mp3", lesson: "2" },
+    ];
+    const sharedTags = {
+      teacher: "MS",
+      teacherName: "Mr. Smith",
+      city: "BER",
+      cityName: "Berlin",
+      subject: "M",
+      subjectName: "Math",
+    };
+    const result = validateBatchRequest(batchItems, sharedTags);
+    assert.equal(result.error, undefined);
+    assert.equal(result.normalizedItems.length, 2);
   });
 
   it("returns error if lessons are not unique", () => {

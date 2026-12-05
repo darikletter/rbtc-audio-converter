@@ -26,15 +26,15 @@
       <section class="card">
         <h1>Rbtc audio converter</h1>
         <p class="subtitle">
-          Upload a .wav file and enter the required details.
+          Upload WAV or MP3 recordings and enter the required details.
         </p>
 
         <form id="audioForm" novalidate>
-          <label for="wavFile">WAV file</label>
+          <label for="recordingFile">Recording (WAV, MP3)</label>
           <input
-            id="wavFile"
+            id="recordingFile"
             type="file"
-            accept=".wav,audio/wav"
+            accept=".wav,.mp3,audio/wav,audio/mpeg"
             multiple
             required
           />
