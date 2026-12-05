@@ -5,7 +5,7 @@ Turns raw lesson recordings into consistently named and tagged MP3 files for the
 ## Language
 
 **Recording**:
-A WAV file of one lesson, usually exported from Zoom, possibly with junk bytes before its WAV header.
+An audio file (WAV or MP3) of one lesson. WAV Recordings usually come from Zoom and may have junk bytes before their WAV header; MP3 Recordings come from campuses that only work in MP3 or from substitute recordings.
 _Avoid_: Source file, input, WAV
 
 **Batch**:

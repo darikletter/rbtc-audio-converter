@@ -1,6 +1,6 @@
 import path from "node:path";
 import { normalizeLesson } from "./file-utils.js";
-import { config } from "./config.js";
+import { config, isSupportedRecording } from "./config.js";
 
 /**
  * Validates the incoming batch conversion payload.
@@ -12,13 +12,23 @@ import { config } from "./config.js";
 export const validateBatchRequest = (batchItems, sharedTags) => {
   if (!Array.isArray(batchItems) || batchItems.length === 0) {
     return {
-      error: "Please select at least one .wav file.",
+      error: "Please select at least one recording.",
     };
   }
 
   if (batchItems.length > config.MAX_FILE_COUNT) {
     return {
       error: `You can upload up to ${config.MAX_FILE_COUNT} files.`,
+    };
+  }
+
+  if (
+    batchItems.some(
+      (item) => !isSupportedRecording(item?.fileName || item?.filePath),
+    )
+  ) {
+    return {
+      error: config.UNSUPPORTED_RECORDING_ERROR,
     };
   }
 

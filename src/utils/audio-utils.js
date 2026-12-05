@@ -107,10 +107,25 @@ export const createBlobFromFilePath = async (filePath) => {
 const logoCache = new Map();
 
 /**
- * Converts one cleaned WAV blob into MP3 with metadata and cover image.
+ * Returns the image MIME type of a cover file based on its extension.
+ *
+ * @param {string} imagePath - Path to the cover image.
+ * @returns {string} The MIME type to declare in the embedded picture tag.
+ */
+const getImageMimeType = (imagePath) =>
+  [".jpg", ".jpeg"].includes(path.extname(imagePath).toLowerCase())
+    ? "image/jpeg"
+    : "image/png";
+
+/**
+ * Turns one Recording into a titled, tagged MP3 with cover image.
+ *
+ * WAV Recordings are repaired (Zoom junk bytes) and encoded to MP3. MP3
+ * Recordings keep their audio byte for byte; only tags and cover are replaced.
  *
  * @param {object} params - Function parameters.
  * @param {Blob} params.blobFile - Source audio blob.
+ * @param {string} params.fileName - Recording file name; its extension selects the WAV or MP3 path.
  * @param {object} params.tags - Metadata tags.
  * @param {string} params.tags.teacherAbbr - Teacher abbreviation.
  * @param {string} params.tags.teacherName - Teacher full name.
@@ -126,6 +141,7 @@ const logoCache = new Map();
  */
 export const processAudioFile = async ({
   blobFile,
+  fileName,
   tags,
   onProgress,
   createdAt,
@@ -147,9 +163,14 @@ export const processAudioFile = async ({
     createdAt,
   );
   const resolvedLogoPath = path.resolve(logoPath);
+  const isMp3Recording = String(fileName || "")
+    .toLowerCase()
+    .endsWith(".mp3");
 
   try {
-    const cleanBlob = await cleanZoomAudioFile(blobFile);
+    const cleanBlob = isMp3Recording
+      ? blobFile
+      : await cleanZoomAudioFile(blobFile);
     let logoBytes = logoCache.get(resolvedLogoPath);
     if (!logoBytes) {
       logoBytes = await fs.promises.readFile(resolvedLogoPath);
@@ -183,6 +204,11 @@ export const processAudioFile = async ({
     currentConversion = await Conversion.init({
       input,
       output,
+      // MP3 audio must never be re-encoded. Encoder delay makes the first
+      // packet start slightly before zero, so allow shifting it.
+      ...(isMp3Recording && {
+        copy: { mode: "forced", shiftTolerance: Infinity },
+      }),
       tags: {
         title: metaTitle,
         artist: tags.teacherName,
@@ -194,7 +220,7 @@ export const processAudioFile = async ({
         images: [
           {
             data: new Uint8Array(logoBytes),
-            mimeType: "image/jpeg",
+            mimeType: getImageMimeType(resolvedLogoPath),
             kind: "coverFront",
             name: "rbtc-logo",
             description: "RBTC Logo",

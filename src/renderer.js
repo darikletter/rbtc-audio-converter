@@ -1,9 +1,9 @@
-import { config } from "./utils/config.js";
+import { config, isSupportedRecording } from "./utils/config.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const { electronAPI } = window;
   const form = document.getElementById("audioForm");
-  const fileInput = document.getElementById("wavFile");
+  const fileInput = document.getElementById("recordingFile");
   const fileListContainer = document.getElementById("fileListContainer");
   const fileList = document.getElementById("fileList");
   const teacherInput = document.getElementById("teacherAbbr");
@@ -140,15 +140,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const lessons = lessonInputs.map((input) => input.value.trim());
 
     if (files.length === 0) {
-      return { error: "Please choose at least one .wav file." };
+      return { error: "Please choose at least one recording." };
     }
 
     if (files.length > maxFileCount) {
       return { error: `You can upload up to ${maxFileCount} files.` };
     }
 
-    if (files.some((file) => !file.name.toLowerCase().endsWith(".wav"))) {
-      return { error: "Only .wav files are allowed." };
+    if (files.some((file) => !isSupportedRecording(file.name))) {
+      return { error: config.UNSUPPORTED_RECORDING_ERROR };
     }
 
     if (lessonInputs.length !== files.length) {

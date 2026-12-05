@@ -119,10 +119,6 @@ const handleConvertBatch = async (
           throw new Error("Invalid file payload received.");
         }
 
-        if (!item.fileName.toLowerCase().endsWith(".wav")) {
-          throw new Error("Only .wav files are allowed.");
-        }
-
         const fileBlob = await createBlobFromFilePath(item.filePath);
 
         sendProgress({
@@ -133,6 +129,7 @@ const handleConvertBatch = async (
 
         const result = await processAudioFile({
           blobFile: fileBlob,
+          fileName: item.fileName,
           tags: {
             teacherAbbr: teacher,
             teacherName,

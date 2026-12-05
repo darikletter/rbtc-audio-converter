@@ -7,6 +7,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { _electron as electron } from "playwright";
 import { makeWav } from "../helpers/make-wav.js";
+import { makeMp3 } from "../helpers/make-mp3.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -22,11 +23,12 @@ describe("app conversion flow (Electron UI)", () => {
     outputDir = path.join(tmp, "out");
     fs.mkdirSync(outputDir);
 
-    for (const name of ["lesson-a.wav", "lesson-b.wav"]) {
-      const file = path.join(tmp, name);
-      fs.writeFileSync(file, makeWav({ seconds: 1, prefixBytes: 40 }));
-      recordings.push(file);
-    }
+    // A mixed Batch: a Zoom WAV with junk bytes and a campus MP3.
+    const wavRecording = path.join(tmp, "lesson-a.wav");
+    fs.writeFileSync(wavRecording, makeWav({ seconds: 1, prefixBytes: 40 }));
+    const mp3Recording = path.join(tmp, "lesson-b.mp3");
+    fs.writeFileSync(mp3Recording, await makeMp3({ seconds: 1 }));
+    recordings.push(wavRecording, mp3Recording);
 
     app = await electron.launch({
       args: [root, ...(process.env.CI ? ["--no-sandbox"] : [])],
@@ -41,8 +43,8 @@ describe("app conversion flow (Electron UI)", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("converts two recordings into titled MP3s in the output folder", async () => {
-    await page.setInputFiles("#wavFile", recordings);
+  it("converts a mixed WAV and MP3 Batch into titled MP3s in the output folder", async () => {
+    await page.setInputFiles("#recordingFile", recordings);
     await page.fill("#lesson-0", "1");
     await page.fill("#lesson-1", "2");
     await page.fill("#teacherAbbr", "MK");
