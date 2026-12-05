@@ -173,6 +173,11 @@ describe("processAudioFile", () => {
     assert.equal(outputTags.album, "Fiqh Basics");
     assert.equal(outputTags.trackNumber, 3);
     assert.ok(outputTags.images?.length > 0, "cover image is embedded");
+    assert.equal(
+      outputTags.images[0].mimeType,
+      "image/png",
+      "cover is declared as the PNG it is",
+    );
     assert.ok(Math.abs((await mp3.computeDuration()) - 1) < 0.2);
   });
 });

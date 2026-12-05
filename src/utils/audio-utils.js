@@ -107,6 +107,17 @@ export const createBlobFromFilePath = async (filePath) => {
 const logoCache = new Map();
 
 /**
+ * Returns the image MIME type of a cover file based on its extension.
+ *
+ * @param {string} imagePath - Path to the cover image.
+ * @returns {string} The MIME type to declare in the embedded picture tag.
+ */
+const getImageMimeType = (imagePath) =>
+  [".jpg", ".jpeg"].includes(path.extname(imagePath).toLowerCase())
+    ? "image/jpeg"
+    : "image/png";
+
+/**
  * Turns one Recording into a titled, tagged MP3 with cover image.
  *
  * WAV Recordings are repaired (Zoom junk bytes) and encoded to MP3. MP3
@@ -209,7 +220,7 @@ export const processAudioFile = async ({
         images: [
           {
             data: new Uint8Array(logoBytes),
-            mimeType: "image/jpeg",
+            mimeType: getImageMimeType(resolvedLogoPath),
             kind: "coverFront",
             name: "rbtc-logo",
             description: "RBTC Logo",
