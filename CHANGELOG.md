@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/darikletter/rbtc-audio-converter/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* save each Batch's MP3s in its own Batch Folder ([#206](https://github.com/darikletter/rbtc-audio-converter/issues/206)) ([c085af0](https://github.com/darikletter/rbtc-audio-converter/commit/c085af0ed0d40a2f6e05ee02c4fad5e2927946f2))
+
 ## [0.7.0](https://github.com/darikletter/rbtc-audio-converter/compare/v0.6.0...v0.7.0) (2026-12-05)
 
 
