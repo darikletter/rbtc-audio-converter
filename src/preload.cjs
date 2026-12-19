@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
     return ipcRenderer.invoke("convert-batch", payload, sharedTags, parallelWorkers);
   },
-  openDownloadsFolder: () => ipcRenderer.invoke("open-downloads-folder"),
+  openBatchFolder: () => ipcRenderer.invoke("open-batch-folder"),
   onConvertProgress: (callback) => {
     if (typeof callback !== "function") {
       throw new Error("onConvertProgress requires a function callback.");

@@ -43,7 +43,7 @@ describe("app conversion flow (Electron UI)", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("converts a mixed WAV and MP3 Batch into titled MP3s in the output folder", async () => {
+  it("converts a mixed WAV and MP3 Batch into titled MP3s in its Batch Folder", async () => {
     await page.setInputFiles("#recordingFile", recordings);
     await page.fill("#lesson-0", "1");
     await page.fill("#lesson-1", "2");
@@ -62,16 +62,22 @@ describe("app conversion flow (Electron UI)", () => {
       { timeout: 60_000 },
     );
 
-    // The title date is the recording's creation date.
-    const { birthtime } = fs.statSync(recordings[0]);
-    const date = `${String(birthtime.getFullYear()).slice(-2)}${String(birthtime.getMonth() + 1).padStart(2, "0")}${String(birthtime.getDate()).padStart(2, "0")}`;
+    // Title dates come from each Recording; the Batch Folder from the earliest one.
+    const dateOf = (file) => {
+      const { birthtime } = fs.statSync(file);
+      return `${String(birthtime.getFullYear()).slice(-2)}${String(birthtime.getMonth() + 1).padStart(2, "0")}${String(birthtime.getDate()).padStart(2, "0")}`;
+    };
+    const [wavDate, mp3Date] = recordings.map(dateOf);
+    const batchFolder = `${[wavDate, mp3Date].sort()[0]} FIQH BER MK`;
 
-    assert.deepEqual(fs.readdirSync(outputDir).sort(), [
-      `${date} FIQH 01 BER MK.mp3`,
-      `${date} FIQH 02 BER MK.mp3`,
+    assert.deepEqual(fs.readdirSync(outputDir), [batchFolder]);
+    const batchDir = path.join(outputDir, batchFolder);
+    assert.deepEqual(fs.readdirSync(batchDir).sort(), [
+      `${wavDate} FIQH 01 BER MK.mp3`,
+      `${mp3Date} FIQH 02 BER MK.mp3`,
     ]);
-    for (const file of fs.readdirSync(outputDir)) {
-      const head = fs.readFileSync(path.join(outputDir, file)).subarray(0, 3);
+    for (const file of fs.readdirSync(batchDir)) {
+      const head = fs.readFileSync(path.join(batchDir, file)).subarray(0, 3);
       assert.equal(head.toString(), "ID3");
     }
   });

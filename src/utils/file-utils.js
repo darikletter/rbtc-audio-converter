@@ -57,3 +57,29 @@ export const getSafeCreatedAt = async (filePath) => {
     return new Date();
   }
 };
+
+/**
+ * Formats a date as the `YYMMDD` prefix used in Titles and Batch Folder names.
+ *
+ * @param {Date} date - Date to format.
+ * @returns {string} Six-digit `YYMMDD` string.
+ */
+export const formatTitleDate = (date) =>
+  `${date.getFullYear().toString().slice(-2)}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
+
+/**
+ * Names the Batch Folder `YYMMDD SUBJECT CITY TEACHER`, dated by the Batch's earliest Recording.
+ *
+ * @param {{subject: string, city: string, teacherAbbr: string}} tags - Shared Batch abbreviations.
+ * @param {Date[]} recordingDates - Creation dates of the Batch's Recordings.
+ * @returns {string} The Batch Folder name.
+ */
+export const createBatchFolderName = (
+  { subject, city, teacherAbbr },
+  recordingDates,
+) => {
+  const earliest = new Date(
+    Math.min(...recordingDates.map((date) => date.getTime())),
+  );
+  return `${formatTitleDate(earliest)} ${subject} ${city} ${teacherAbbr}`;
+};
