@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const subjectNameInput = document.getElementById("subjectName");
   const parallelWorkersInput = document.getElementById("parallelWorkers");
   const statusMessage = document.getElementById("statusMessage");
-  const openDownloadsBtn = document.getElementById("openDownloadsBtn");
+  const openBatchFolderBtn = document.getElementById("openBatchFolderBtn");
   const loadingOverlay = document.getElementById("loadingOverlay");
   const loadingText = loadingOverlay.querySelector(".loading-text");
   const loadingStatusList = document.getElementById("loadingStatusList");
@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (isLoading) {
-      openDownloadsBtn.classList.add("hidden");
+      openBatchFolderBtn.classList.add("hidden");
     }
 
     document.body.classList.toggle("is-loading", isLoading);
@@ -193,8 +193,8 @@ document.addEventListener("DOMContentLoaded", () => {
     showStatus("");
   });
 
-  openDownloadsBtn.addEventListener("click", () => {
-    electronAPI.openDownloadsFolder();
+  openBatchFolderBtn.addEventListener("click", () => {
+    electronAPI.openBatchFolder();
   });
 
   electronAPI.onConvertProgress((payload) => {
@@ -314,6 +314,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const convertedCount = (response.converted || []).length;
       const failedCount = (response.failed || []).length;
 
+      if (convertedCount > 0) {
+        openBatchFolderBtn.classList.remove("hidden");
+      }
+
       if (failedCount > 0) {
         const failedNames = response.failed
           .map((item) => `${item.fileName}: ${item.error}`)
@@ -329,7 +333,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `Conversion successful: ${convertedCount}/${items.length} files in ${response.timeTaken} seconds!`,
         "success",
       );
-      openDownloadsBtn.classList.remove("hidden");
     } catch (error) {
       showStatus(
         `Error: ${error.message || "Unexpected conversion error."}`,

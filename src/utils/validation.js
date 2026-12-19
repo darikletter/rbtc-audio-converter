@@ -53,6 +53,13 @@ export const validateBatchRequest = (batchItems, sharedTags) => {
     };
   }
 
+  if ([teacher, city, subject].some((abbr) => /[/\\:*?"<>|]/.test(abbr))) {
+    return {
+      error:
+        'Teacher, city, and subject abbreviations must not contain / \\ : * ? " < > |',
+    };
+  }
+
   const lessons = batchItems.map((item) => normalizeLesson(item.lesson));
   if (new Set(lessons).size !== lessons.length) {
     return {

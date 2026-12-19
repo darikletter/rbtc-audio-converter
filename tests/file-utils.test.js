@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeFile, unlink } from "node:fs/promises";
 import {
+  createBatchFolderName,
   getSafeCreatedAt,
   normalizeLesson,
   resolveUniqueFilePath,
@@ -137,5 +138,27 @@ describe("getSafeCreatedAt", () => {
     } finally {
       fs.promises.stat = originalStat;
     }
+  });
+});
+
+describe("createBatchFolderName", () => {
+  it("names the Batch Folder YYMMDD SUBJECT CITY TEACHER", () => {
+    assert.equal(
+      createBatchFolderName(
+        { subject: "FIQH", city: "BER", teacherAbbr: "MK" },
+        [new Date(2026, 2, 7)],
+      ),
+      "260307 FIQH BER MK",
+    );
+  });
+
+  it("uses the earliest Recording date of the Batch", () => {
+    assert.equal(
+      createBatchFolderName(
+        { subject: "FIQH", city: "BER", teacherAbbr: "MK" },
+        [new Date(2026, 10, 12), new Date(2025, 11, 30), new Date(2026, 0, 1)],
+      ),
+      "251230 FIQH BER MK",
+    );
   });
 });

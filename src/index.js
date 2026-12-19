@@ -11,7 +11,11 @@ import {
   createBlobFromFilePath,
   processAudioFile,
 } from "./utils/audio-utils.js";
-import { resolveUniqueFilePath, getSafeCreatedAt } from "./utils/file-utils.js";
+import {
+  createBatchFolderName,
+  resolveUniqueFilePath,
+  getSafeCreatedAt,
+} from "./utils/file-utils.js";
 import { runParallelBatch } from "./utils/async-utils.js";
 import { validateBatchRequest } from "./utils/validation.js";
 
@@ -21,6 +25,9 @@ const __dirname = path.dirname(__filename);
 const downloadsPath =
   process.env.RBTC_OUTPUT_DIR || app.getPath("downloads");
 const logoPath = path.resolve(__dirname, "./assets/rbtc-logo-1024px.png");
+
+/** Batch Folder of the most recent Conversion that wrote at least one MP3. */
+let lastBatchFolderPath = null;
 
 registerMp3Encoder();
 
@@ -92,6 +99,22 @@ const handleConvertBatch = async (
     const processedIndices = new Set();
     const totalFiles = normalizedItems.length;
 
+    const createdAtByIndex = new Map(
+      await Promise.all(
+        normalizedItems.map(async (item) => [
+          item.index,
+          await getSafeCreatedAt(item.filePath),
+        ]),
+      ),
+    );
+    const batchFolderPath = path.join(
+      downloadsPath,
+      createBatchFolderName(
+        { subject, city, teacherAbbr: teacher },
+        [...createdAtByIndex.values()],
+      ),
+    );
+
     /**
      * Emits a structured batch progress payload to the renderer.
      *
@@ -146,7 +169,7 @@ const handleConvertBatch = async (
               fileProgress: progress,
             });
           },
-          createdAt: await getSafeCreatedAt(item.filePath),
+          createdAt: createdAtByIndex.get(item.index),
           logoPath,
         });
 
@@ -163,8 +186,9 @@ const handleConvertBatch = async (
           return;
         }
 
+        await fs.promises.mkdir(batchFolderPath, { recursive: true });
         const outputFilePath = await resolveUniqueFilePath(
-          path.join(downloadsPath, result.fileName),
+          path.join(batchFolderPath, result.fileName),
         );
 
         await fs.promises.writeFile(
@@ -216,6 +240,10 @@ const handleConvertBatch = async (
       }
     }
 
+    if (converted.length > 0) {
+      lastBatchFolderPath = batchFolderPath;
+    }
+
     const finishedAt = performance.now();
     return {
       hasErrors: false,
@@ -250,7 +278,9 @@ const onAppReady = () => {
   createWindow();
 
   ipcMain.handle("convert-batch", handleConvertBatch);
-  ipcMain.handle("open-downloads-folder", () => shell.openPath(downloadsPath));
+  ipcMain.handle("open-batch-folder", () =>
+    shell.openPath(lastBatchFolderPath ?? downloadsPath),
+  );
   app.on("activate", handleActivate);
 };
 

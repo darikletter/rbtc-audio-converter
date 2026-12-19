@@ -20,6 +20,10 @@ _Avoid_: Episode, part
 The `YYMMDD SUBJECT LESSON CITY TEACHER` name given to each converted MP3, derived from the Recording's creation date.
 _Avoid_: File name, label
 
+**Batch Folder**:
+The folder in Downloads that holds one Batch's converted MP3s, named `YYMMDD SUBJECT CITY TEACHER` after the Batch's earliest Recording. Converting the same Batch again adds to the same Batch Folder.
+_Avoid_: Subfolder, session folder, export folder
+
 **Conversion**:
-The core flow of the app: a Batch of Recordings becomes correctly titled, tagged MP3s with the RBTC cover, saved to Downloads.
+The core flow of the app: a Batch of Recordings becomes correctly titled, tagged MP3s with the RBTC cover, saved to the Batch's Batch Folder.
 _Avoid_: Export, encoding

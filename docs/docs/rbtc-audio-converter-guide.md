@@ -46,11 +46,11 @@ On Windows, you may need to choose **More info** and then **Run anyway**.
 4. Enter the shared metadata abbreviations and full names once: teacher, city, and subject.
 5. Optionally adjust the maximum number of parallel conversions (1-10).
 6. Click **Convert files**.
-7. Wait for the progress screen to finish. Upon successful conversion, a button will appear to open your Downloads folder directly.
+7. Wait for the progress screen to finish. Upon successful conversion, an **Open Folder** button will appear that opens the folder with your new MP3 files.
 
 ## Output
 
-The app saves the converted MP3 files to your Downloads folder.
+The app saves the converted MP3 files of each batch in their own folder inside your Downloads folder. The folder is named after the date of the earliest recording, the subject, the city and the teacher, for example `260307 FIQH BER MK`. Converting the same batch again puts the new files in the same folder and never overwrites existing ones.
 
 Each file name uses the recording's original creation date, the subject abbreviation, lesson number, city abbreviation, and teacher abbreviation (e.g., `240625 CH 01 MN MM.mp3`), so the files stay organized. The full names are added as audio metadata.
 

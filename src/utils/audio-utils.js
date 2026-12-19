@@ -11,6 +11,7 @@ import {
   canEncodeAudio,
 } from "mediabunny";
 import { config } from "./config.js";
+import { formatTitleDate } from "./file-utils.js";
 
 /**
  * Creates a normalized audio title using date and metadata.
@@ -29,7 +30,7 @@ export const createTitle = (
   formattedLesson,
   createdAt,
 ) => {
-  return `${createdAt.getFullYear().toString().slice(-2)}${String(createdAt.getMonth() + 1).padStart(2, "0")}${String(createdAt.getDate()).padStart(2, "0")} ${subject} ${formattedLesson} ${city} ${teacherAbbr}`;
+  return `${formatTitleDate(createdAt)} ${subject} ${formattedLesson} ${city} ${teacherAbbr}`;
 };
 
 /**
