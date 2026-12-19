@@ -314,6 +314,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const convertedCount = (response.converted || []).length;
       const failedCount = (response.failed || []).length;
 
+      if (convertedCount > 0) {
+        openBatchFolderBtn.classList.remove("hidden");
+      }
+
       if (failedCount > 0) {
         const failedNames = response.failed
           .map((item) => `${item.fileName}: ${item.error}`)
@@ -329,7 +333,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `Conversion successful: ${convertedCount}/${items.length} files in ${response.timeTaken} seconds!`,
         "success",
       );
-      openBatchFolderBtn.classList.remove("hidden");
     } catch (error) {
       showStatus(
         `Error: ${error.message || "Unexpected conversion error."}`,

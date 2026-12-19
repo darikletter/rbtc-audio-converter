@@ -125,6 +125,39 @@ describe("validateBatchRequest", () => {
     assert.equal(result.normalizedItems.length, 2);
   });
 
+  it("rejects abbreviations that cannot be part of a file or folder name", () => {
+    const batchItems = [{ filePath: "test.wav", lesson: "1" }];
+    const validTags = {
+      teacher: "MK",
+      teacherName: "Max Kletter",
+      city: "BER",
+      cityName: "Berlin",
+      subject: "FIQH",
+      subjectName: "Fiqh",
+    };
+
+    for (const [tag, value] of [
+      ["teacher", "M/K"],
+      ["city", "BE\\R"],
+      ["subject", "FI:QH"],
+      ["subject", "FIQH?"],
+      ["city", "<BER>"],
+      ["teacher", 'M"K'],
+      ["subject", "FI*QH"],
+      ["city", "B|ER"],
+    ]) {
+      const result = validateBatchRequest(batchItems, {
+        ...validTags,
+        [tag]: value,
+      });
+      assert.equal(
+        result.error,
+        'Teacher, city, and subject abbreviations must not contain / \\ : * ? " < > |',
+        `${tag}=${value}`,
+      );
+    }
+  });
+
   it("returns error if lessons are not unique", () => {
     const batchItems = [
       { filePath: "test1.wav", lesson: "1" },
