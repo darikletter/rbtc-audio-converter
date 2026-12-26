@@ -34,6 +34,18 @@ export const createTitle = (
 };
 
 /**
+ * Pins a date to UTC midnight of its local calendar day.
+ *
+ * Mediabunny writes the UTC day to the date tag, so an unpinned date can end up
+ * a day off from the local date used in the Title.
+ *
+ * @param {Date} date - Local date.
+ * @returns {Date} The same calendar day at UTC midnight.
+ */
+const toTagDate = (date) =>
+  new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+
+/**
  * Removes invalid prefixes from malformed WAV files by locating RIFF....WAVE.
  *
  * @param {Blob} blobFile - Input audio blob.
@@ -216,7 +228,7 @@ export const processAudioFile = async ({
         album: tags.subjectName,
         albumArtist: config.ALBUM_ARTISTS,
         genre: "Christian Teaching",
-        date: createdAt,
+        date: toTagDate(createdAt),
         trackNumber: Number.parseInt(tags.formattedLesson, 10),
         images: [
           {

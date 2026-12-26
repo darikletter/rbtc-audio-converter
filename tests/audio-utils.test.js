@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Input, BlobSource, ALL_FORMATS, EncodedPacketSink } from "mediabunny";
 import { registerMp3Encoder } from "@mediabunny/mp3-encoder";
@@ -146,6 +147,35 @@ describe("processAudioFile", () => {
     assert.equal(outputTags.trackNumber, 3);
     assert.equal(outputTags.comment, undefined, "campus tags are discarded");
     assert.equal(outputTags.images?.length, 1, "only the RBTC cover is embedded");
+  });
+
+  it("tags the local calendar day of a Recording created just after midnight", async () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Europe/Berlin";
+
+    try {
+      const result = await processAudioFile({
+        blobFile: new Blob([await makeMp3({ seconds: 1 })]),
+        fileName: "campus-lesson.mp3",
+        tags,
+        createdAt: new Date(2025, 4, 7, 0, 30),
+        logoPath,
+      });
+
+      assert.equal(result.hasErrors, false, result.error);
+      const mp3 = new Input({
+        formats: ALL_FORMATS,
+        source: new BlobSource(new Blob([result.fileBuffer])),
+      });
+      const { date } = await mp3.getMetadataTags();
+      assert.equal(date.toISOString().slice(0, 10), "2025-05-07");
+    } finally {
+      if (originalTimeZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTimeZone;
+      }
+    }
   });
 
   it("converts a Zoom WAV with a junk prefix into a tagged MP3 with cover", async () => {
