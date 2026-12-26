@@ -1,6 +1,7 @@
 import path from "node:path";
 import { normalizeLesson } from "./file-utils.js";
-import { config, isSupportedRecording } from "./config.js";
+import { parseIsoDay } from "./metadata-utils.js";
+import { config, isMp3, isSupportedRecording } from "./config.js";
 
 /**
  * Validates the incoming batch conversion payload.
@@ -82,5 +83,38 @@ export const validateBatchRequest = (batchItems, sharedTags) => {
     cityName,
     subject,
     subjectName,
+  };
+};
+
+/**
+ * Validates a request to fix the metadata of existing MP3s.
+ *
+ * Applies the batch rules, and additionally requires MP3s with a valid date.
+ *
+ * @param {Array<{filePath: string, fileName?: string, lesson: string|number, date: string}>} batchItems - MP3s with lesson and `YYYY-MM-DD` date.
+ * @param {Parameters<typeof validateBatchRequest>[1]} sharedTags - Shared metadata tags.
+ * @returns {ReturnType<typeof validateBatchRequest>} Validation output; each normalized item also has a `recordedAt` date.
+ */
+export const validateMetadataRequest = (batchItems, sharedTags) => {
+  const validation = validateBatchRequest(batchItems, sharedTags);
+  if (validation.error) {
+    return validation;
+  }
+
+  if (!batchItems.every((item) => isMp3(item.fileName || item.filePath))) {
+    return { error: config.MP3_ONLY_ERROR };
+  }
+
+  const dates = batchItems.map((item) => parseIsoDay(item.date));
+  if (dates.includes(null)) {
+    return { error: "Please enter a valid date for each file." };
+  }
+
+  return {
+    ...validation,
+    normalizedItems: validation.normalizedItems.map((item) => ({
+      ...item,
+      recordedAt: dates[item.index],
+    })),
   };
 };

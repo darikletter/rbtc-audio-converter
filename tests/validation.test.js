@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { validateBatchRequest } from "../src/utils/validation.js";
+import {
+  validateBatchRequest,
+  validateMetadataRequest,
+} from "../src/utils/validation.js";
 import { config } from "../src/utils/config.js";
 
 const MAX_FILE_COUNT = config.MAX_FILE_COUNT;
@@ -216,5 +219,55 @@ describe("validateBatchRequest", () => {
       lesson: "02",
       index: 1,
     });
+  });
+});
+
+describe("validateMetadataRequest", () => {
+  const sharedTags = {
+    teacher: "MK",
+    teacherName: "Max Kletter",
+    city: "BER",
+    cityName: "Berlin",
+    subject: "FIQH",
+    subjectName: "Fiqh Basics",
+  };
+
+  it("adds the entered date to each item", () => {
+    const { error, normalizedItems } = validateMetadataRequest(
+      [{ filePath: "/x/a.MP3", lesson: "1", date: "2025-05-07" }],
+      sharedTags,
+    );
+    assert.equal(error, undefined);
+    const { recordedAt } = normalizedItems[0];
+    assert.deepEqual(
+      [recordedAt.getFullYear(), recordedAt.getMonth(), recordedAt.getDate()],
+      [2025, 4, 7],
+    );
+  });
+
+  it("rejects WAV files", () => {
+    const { error } = validateMetadataRequest(
+      [{ filePath: "a.wav", lesson: "1", date: "2025-05-07" }],
+      sharedTags,
+    );
+    assert.equal(error, config.MP3_ONLY_ERROR);
+  });
+
+  it("rejects missing and impossible dates", () => {
+    for (const date of [undefined, "", "2025-02-30"]) {
+      const { error } = validateMetadataRequest(
+        [{ filePath: "a.mp3", lesson: "1", date }],
+        sharedTags,
+      );
+      assert.equal(error, "Please enter a valid date for each file.");
+    }
+  });
+
+  it("applies the batch rules", () => {
+    const { error } = validateMetadataRequest(
+      [{ filePath: "a.mp3", lesson: "1", date: "2025-05-07" }],
+      { ...sharedTags, city: "" },
+    );
+    assert.match(error, /are required/);
   });
 });

@@ -1,4 +1,33 @@
-import { config, isSupportedRecording } from "./utils/config.js";
+import { config, isMp3, isSupportedRecording } from "./utils/config.js";
+
+/** Texts and rules that differ between converting and fixing metadata. */
+const MODES = {
+  convert: {
+    subtitle: "Upload WAV or MP3 recordings and enter the required details.",
+    fileLabel: "Recording (WAV, MP3)",
+    accept: ".wav,.mp3,audio/wav,audio/mpeg",
+    submit: "Convert files",
+    busy: "Converting",
+    done: "Converted",
+    success: "Conversion successful",
+    failure: "Batch conversion failed.",
+    isAccepted: isSupportedRecording,
+    fileTypeError: config.UNSUPPORTED_RECORDING_ERROR,
+  },
+  fix: {
+    subtitle:
+      "Select finished MP3s and correct their details. The selected files are replaced.",
+    fileLabel: "Finished files (MP3)",
+    accept: ".mp3,audio/mpeg",
+    submit: "Update metadata",
+    busy: "Updating",
+    done: "Updated",
+    success: "Update successful",
+    failure: "Updating the metadata failed.",
+    isAccepted: isMp3,
+    fileTypeError: config.MP3_ONLY_ERROR,
+  },
+};
 
 document.addEventListener("DOMContentLoaded", () => {
   const { electronAPI } = window;
@@ -19,9 +48,27 @@ document.addEventListener("DOMContentLoaded", () => {
   const loadingText = loadingOverlay.querySelector(".loading-text");
   const loadingStatusList = document.getElementById("loadingStatusList");
   const loadingSummary = document.getElementById("loadingSummary");
-  const defaultLoadingText = "Converting audio... Please wait.";
+  const subtitle = document.getElementById("subtitle");
+  const fileInputLabel = document.getElementById("recordingFileLabel");
+  const submitButton = document.getElementById("myButton");
+  const modeInputs = Array.from(form.querySelectorAll('input[name="mode"]'));
+  const sharedInputs = {
+    teacher: teacherInput,
+    teacherName: teacherNameInput,
+    city: cityInput,
+    cityName: cityNameInput,
+    subject: subjectInput,
+    subjectName: subjectNameInput,
+  };
   const maxFileCount = config.MAX_FILE_COUNT;
   let loadingLineStates = [];
+  /** Identifies the latest file selection, so late metadata reads are dropped. */
+  let selectionId = 0;
+
+  const getMode = () =>
+    modeInputs.find((input) => input.checked)?.value === "fix"
+      ? "fix"
+      : "convert";
 
   const renderLoadingLines = () => {
     if (!loadingStatusList) {
@@ -69,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (!isLoading && loadingText) {
-      loadingText.textContent = defaultLoadingText;
+      loadingText.textContent = `${MODES[getMode()].busy} files... Please wait.`;
     }
 
     if (!isLoading) {
@@ -87,7 +134,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const createDefaultLesson = (index) => String(index + 1);
 
+  const createField = (labelText, input) => {
+    const field = document.createElement("div");
+    field.className = "lesson-field";
+
+    const label = document.createElement("label");
+    label.setAttribute("for", input.id);
+    label.textContent = labelText;
+
+    field.append(label, input);
+    return field;
+  };
+
   const renderFileList = () => {
+    const isFixing = getMode() === "fix";
     const files = Array.from(fileInput.files || []);
 
     if (files.length === 0) {
@@ -108,13 +168,6 @@ document.addEventListener("DOMContentLoaded", () => {
       fileName.textContent = file.name;
       fileName.title = file.name;
 
-      const lessonField = document.createElement("div");
-      lessonField.className = "lesson-field";
-
-      const lessonLabel = document.createElement("label");
-      lessonLabel.setAttribute("for", `lesson-${index}`);
-      lessonLabel.textContent = "Lesson";
-
       const lessonInput = document.createElement("input");
       lessonInput.id = `lesson-${index}`;
       lessonInput.type = "number";
@@ -125,13 +178,88 @@ document.addEventListener("DOMContentLoaded", () => {
       lessonInput.dataset.fileIndex = String(index);
       lessonInput.value = createDefaultLesson(index);
 
-      lessonField.append(lessonLabel, lessonInput);
-      row.append(fileName, lessonField);
+      row.append(fileName);
+
+      if (isFixing) {
+        const dateInput = document.createElement("input");
+        dateInput.id = `date-${index}`;
+        dateInput.type = "date";
+        dateInput.required = true;
+        dateInput.className = "date-input";
+        row.classList.add("with-date");
+        row.append(createField("Date", dateInput));
+      }
+
+      row.append(createField("Lesson", lessonInput));
       fileList.append(row);
     });
   };
 
+  /**
+   * Fills the form from the selected MP3s. A shared field stays empty when the
+   * files disagree or one of them does not contain it.
+   */
+  const prefillFromFiles = async () => {
+    const files = Array.from(fileInput.files || []);
+    const currentSelection = selectionId;
+    submitButton.disabled = true;
+    showStatus("Reading metadata...");
+
+    try {
+      const metadata = await electronAPI.readMetadata(files);
+      if (currentSelection !== selectionId) {
+        return;
+      }
+
+      Object.entries(sharedInputs).forEach(([field, input]) => {
+        const values = new Set(metadata.map((entry) => entry[field] || ""));
+        input.value = values.size === 1 ? [...values][0] : "";
+      });
+      metadata.forEach((entry, index) => {
+        document.getElementById(`date-${index}`).value = entry.date || "";
+        if (entry.lesson) {
+          document.getElementById(`lesson-${index}`).value = entry.lesson;
+        }
+      });
+
+      const unreadable = files.filter((_file, index) => metadata[index].error);
+      showStatus(
+        unreadable.length > 0
+          ? `Could not read the metadata of: ${unreadable.map((file) => file.name).join(", ")}`
+          : "",
+        unreadable.length > 0 ? "error" : "",
+      );
+    } catch (error) {
+      if (currentSelection === selectionId) {
+        showStatus(`Error: ${error.message}`, "error");
+      }
+    } finally {
+      if (currentSelection === selectionId) {
+        submitButton.disabled = false;
+      }
+    }
+  };
+
+  const clearFiles = () => {
+    selectionId += 1;
+    submitButton.disabled = false;
+    fileInput.value = "";
+    renderFileList();
+  };
+
+  const applyMode = () => {
+    const mode = MODES[getMode()];
+    subtitle.textContent = mode.subtitle;
+    fileInputLabel.textContent = mode.fileLabel;
+    fileInput.accept = mode.accept;
+    submitButton.textContent = mode.submit;
+    openBatchFolderBtn.classList.add("hidden");
+    clearFiles();
+    showStatus("");
+  };
+
   const getBatchItems = () => {
+    const { isAccepted, fileTypeError } = MODES[getMode()];
     const files = Array.from(fileInput.files || []);
     const lessonInputs = Array.from(
       fileList.querySelectorAll(".lesson-input"),
@@ -147,8 +275,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return { error: `You can upload up to ${maxFileCount} files.` };
     }
 
-    if (files.some((file) => !isSupportedRecording(file.name))) {
-      return { error: config.UNSUPPORTED_RECORDING_ERROR };
+    if (files.some((file) => !isAccepted(file.name))) {
+      return { error: fileTypeError };
     }
 
     if (lessonInputs.length !== files.length) {
@@ -173,16 +301,29 @@ document.addEventListener("DOMContentLoaded", () => {
       return { error: "Lesson values must be unique across all files." };
     }
 
+    const dates = Array.from(
+      fileList.querySelectorAll(".date-input"),
+      (input) => input.value,
+    );
+    if (dates.includes("")) {
+      return { error: "Please enter a valid date for each file." };
+    }
+
     const items = files.map((file, index) => ({
       fileIndex: index,
       file,
       lesson: String(parsedLessons[index]),
+      ...(dates.length > 0 && { date: dates[index] }),
     }));
 
     return { items };
   };
 
+  modeInputs.forEach((input) => input.addEventListener("change", applyMode));
+
   fileInput.addEventListener("change", () => {
+    selectionId += 1;
+    submitButton.disabled = false;
     renderFileList();
 
     if ((fileInput.files || []).length > maxFileCount) {
@@ -191,6 +332,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     showStatus("");
+
+    const files = Array.from(fileInput.files || []);
+    if (getMode() === "fix" && files.length > 0) {
+      if (!files.every((file) => isMp3(file.name))) {
+        showStatus(config.MP3_ONLY_ERROR, "error");
+        return;
+      }
+      prefillFromFiles();
+    }
   });
 
   openBatchFolderBtn.addEventListener("click", () => {
@@ -221,19 +371,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const summaryLine = `Done: ${completedCount}/${totalFiles}${failedCount ? `, Failed: ${failedCount}` : ""}`;
 
     if (loadingText) {
-      loadingText.textContent = `Converting ${totalFiles} file${totalFiles === 1 ? "" : "s"}...`;
+      loadingText.textContent = `${MODES[getMode()].busy} ${totalFiles} file${totalFiles === 1 ? "" : "s"}...`;
     }
 
     if (loadingSummary) {
       loadingSummary.textContent = allFinished ? summaryLine : "";
     }
 
-    showStatus(allFinished ? summaryLine : "Converting files...");
+    showStatus(
+      allFinished ? summaryLine : `${MODES[getMode()].busy} files...`,
+    );
   });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    const isFixing = getMode() === "fix";
+    const mode = MODES[getMode()];
     const { items, error: batchError } = getBatchItems();
     const teacherAbbr = teacherInput.value.trim();
     const teacherName = teacherNameInput.value.trim();
@@ -269,7 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       setLoading(true);
-      console.log("[Renderer] Starting conversion");
+      console.log(`[Renderer] ${mode.busy} files`);
       loadingLineStates = items.map((item) => ({
         fileIndex: Number(item.fileIndex),
         fileName: item.file.name,
@@ -278,14 +432,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }));
       renderLoadingLines();
       if (loadingText) {
-        loadingText.textContent = `Converting ${items.length} file${items.length === 1 ? "" : "s"}...`;
+        loadingText.textContent = `${mode.busy} ${items.length} file${items.length === 1 ? "" : "s"}...`;
       }
       if (loadingSummary) {
         loadingSummary.textContent = "";
       }
-      showStatus("Converting files...");
+      showStatus(`${mode.busy} files...`);
 
-      const response = await electronAPI.convertBatch(
+      const runBatch = isFixing
+        ? electronAPI.updateMetadata
+        : electronAPI.convertBatch;
+      const response = await runBatch(
         items,
         {
           teacher: teacherAbbr,
@@ -305,7 +462,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!response || response.hasErrors) {
         showStatus(
-          `Error: ${response?.error || "Batch conversion failed."}`,
+          `Error: ${response?.error || mode.failure}`,
           "error",
         );
         return;
@@ -316,6 +473,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (convertedCount > 0) {
         openBatchFolderBtn.classList.remove("hidden");
+        if (isFixing) {
+          // The selected files were replaced, so the selection is outdated.
+          clearFiles();
+        }
       }
 
       if (failedCount > 0) {
@@ -323,24 +484,24 @@ document.addEventListener("DOMContentLoaded", () => {
           .map((item) => `${item.fileName}: ${item.error}`)
           .join(" | ");
         showStatus(
-          `Converted ${convertedCount}/${items.length} files in ${response.timeTaken} seconds. Failed ${failedCount}: ${failedNames}`,
+          `${mode.done} ${convertedCount}/${items.length} files in ${response.timeTaken} seconds. Failed ${failedCount}: ${failedNames}`,
           "error",
         );
         return;
       }
 
       showStatus(
-        `Conversion successful: ${convertedCount}/${items.length} files in ${response.timeTaken} seconds!`,
+        `${mode.success}: ${convertedCount}/${items.length} files in ${response.timeTaken} seconds!`,
         "success",
       );
     } catch (error) {
       showStatus(
-        `Error: ${error.message || "Unexpected conversion error."}`,
+        `Error: ${error.message || "Unexpected error."}`,
         "error",
       );
     } finally {
       setLoading(false);
-      console.log("[Renderer] Conversion finished");
+      console.log("[Renderer] Finished");
     }
   });
 });

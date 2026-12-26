@@ -1,26 +1,50 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-contextBridge.exposeInMainWorld("electronAPI", {
-  convertBatch: (items, sharedTags, parallelWorkers) => {
-    if (!Array.isArray(items)) {
-      throw new Error("convertBatch requires an array of items.");
+/**
+ * Replaces the File objects of batch items with their paths and names.
+ *
+ * @param {Array<{file: File, lesson: string, date?: string}>} items - Items from the form.
+ * @returns {Array<{filePath: string, fileName: string, lesson: string, date?: string}>} IPC payload.
+ */
+const toPayload = (items) => {
+  if (!Array.isArray(items)) {
+    throw new Error("An array of batch items is required.");
+  }
+
+  return items.map((item) => {
+    if (!item || !item.file) {
+      throw new Error("Each batch item requires a file.");
     }
 
-    const payload = items.map((item) => {
-      if (!item || !item.file) {
-        throw new Error("Each batch item requires a file.");
-      }
+    const { file, ...details } = item;
+    return {
+      ...details,
+      filePath: webUtils.getPathForFile(file),
+      fileName: file.name,
+    };
+  });
+};
 
-      const filePath = webUtils.getPathForFile(item.file);
-      return {
-        filePath,
-        fileName: item.file.name,
-        lesson: item.lesson,
-      };
-    });
-
-    return ipcRenderer.invoke("convert-batch", payload, sharedTags, parallelWorkers);
-  },
+contextBridge.exposeInMainWorld("electronAPI", {
+  convertBatch: (items, sharedTags, parallelWorkers) =>
+    ipcRenderer.invoke(
+      "convert-batch",
+      toPayload(items),
+      sharedTags,
+      parallelWorkers,
+    ),
+  readMetadata: (files) =>
+    ipcRenderer.invoke(
+      "read-metadata",
+      files.map((file) => webUtils.getPathForFile(file)),
+    ),
+  updateMetadata: (items, sharedTags, parallelWorkers) =>
+    ipcRenderer.invoke(
+      "update-metadata",
+      toPayload(items),
+      sharedTags,
+      parallelWorkers,
+    ),
   openBatchFolder: () => ipcRenderer.invoke("open-batch-folder"),
   onConvertProgress: (callback) => {
     if (typeof callback !== "function") {

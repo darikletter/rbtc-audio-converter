@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 
 /**
  * Validates and normalizes a lesson value into two-digit format.
@@ -82,4 +83,82 @@ export const createBatchFolderName = (
     Math.min(...recordingDates.map((date) => date.getTime())),
   );
   return `${formatTitleDate(earliest)} ${subject} ${city} ${teacherAbbr}`;
+};
+
+/**
+ * Writes the new version of a file next to it, without touching the original.
+ *
+ * @param {string} sourcePath - File that will be replaced.
+ * @param {Uint8Array} bytes - Complete new content.
+ * @returns {Promise<string>} Path of the temporary file.
+ */
+export const writeReplacement = async (sourcePath, bytes) => {
+  const tempPath = path.join(path.dirname(sourcePath), `.${randomUUID()}.tmp`);
+  try {
+    await fs.promises.writeFile(tempPath, bytes, { flag: "wx" });
+    return tempPath;
+  } catch (error) {
+    await fs.promises.rm(tempPath, { force: true });
+    throw error;
+  }
+};
+
+/**
+ * Swaps files for their finished replacements, renaming them on the way.
+ *
+ * All originals are set aside before any new name is taken, so files can trade
+ * names (e.g. swapped lessons). A file that cannot be swapped keeps its
+ * original, and names used by other files are never overwritten.
+ *
+ * @param {Array<{sourcePath: string, tempPath: string, fileName: string}>} replacements - Files to swap and their new names.
+ * @returns {Promise<Array<{outputFilePath: string} | {error: string}>>} One result per replacement, in order.
+ */
+export const swapInReplacements = async (replacements) => {
+  const setAside = [];
+  for (const { sourcePath } of replacements) {
+    const backupPath = path.join(
+      path.dirname(sourcePath),
+      `.${randomUUID()}.bak`,
+    );
+    try {
+      await fs.promises.rename(sourcePath, backupPath);
+      setAside.push({ backupPath });
+    } catch (error) {
+      setAside.push({ error });
+    }
+  }
+
+  const results = [];
+  for (const [index, replacement] of replacements.entries()) {
+    const { sourcePath, tempPath, fileName } = replacement;
+    const { backupPath, error: setAsideError } = setAside[index];
+
+    try {
+      if (setAsideError) {
+        throw setAsideError;
+      }
+      const outputFilePath = await resolveUniqueFilePath(
+        path.join(path.dirname(sourcePath), fileName),
+      );
+      await fs.promises.rename(tempPath, outputFilePath);
+      // The new file is in place; a leftover backup is not worth failing for.
+      await fs.promises.rm(backupPath, { force: true }).catch(console.error);
+      results.push({ outputFilePath });
+    } catch (error) {
+      let message = error.message;
+      if (backupPath) {
+        try {
+          await fs.promises.rename(
+            backupPath,
+            await resolveUniqueFilePath(sourcePath),
+          );
+        } catch {
+          message += ` The original is kept as ${backupPath}`;
+        }
+      }
+      await fs.promises.rm(tempPath, { force: true }).catch(console.error);
+      results.push({ error: message });
+    }
+  }
+  return results;
 };

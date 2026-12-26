@@ -25,12 +25,24 @@
     <main class="app-container">
       <section class="card">
         <h1>Rbtc audio converter</h1>
-        <p class="subtitle">
+        <p id="subtitle" class="subtitle">
           Upload WAV or MP3 recordings and enter the required details.
         </p>
 
         <form id="audioForm" novalidate>
-          <label for="recordingFile">Recording (WAV, MP3)</label>
+          <fieldset class="mode-switch">
+            <legend>What do you want to do?</legend>
+            <label>
+              <input type="radio" name="mode" value="convert" checked />
+              Convert recordings
+            </label>
+            <label>
+              <input type="radio" name="mode" value="fix" />
+              Fix metadata
+            </label>
+          </fieldset>
+
+          <label id="recordingFileLabel" for="recordingFile">Recording (WAV, MP3)</label>
           <input
             id="recordingFile"
             type="file"

@@ -10,7 +10,7 @@ import {
   ALL_FORMATS,
   canEncodeAudio,
 } from "mediabunny";
-import { config } from "./config.js";
+import { config, isMp3 } from "./config.js";
 import { formatTitleDate } from "./file-utils.js";
 
 /**
@@ -176,9 +176,7 @@ export const processAudioFile = async ({
     createdAt,
   );
   const resolvedLogoPath = path.resolve(logoPath);
-  const isMp3Recording = String(fileName || "")
-    .toLowerCase()
-    .endsWith(".mp3");
+  const isMp3Recording = isMp3(fileName);
 
   try {
     const cleanBlob = isMp3Recording
