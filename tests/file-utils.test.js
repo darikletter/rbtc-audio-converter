@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,6 +9,8 @@ import {
   getSafeCreatedAt,
   normalizeLesson,
   resolveUniqueFilePath,
+  swapInReplacements,
+  writeReplacement,
 } from "../src/utils/file-utils.js";
 
 describe("normalizeLesson", () => {
@@ -160,5 +162,84 @@ describe("createBatchFolderName", () => {
       ),
       "251230 FIQH BER MK",
     );
+  });
+});
+
+describe("replacing files", () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(join(tmpdir(), "rbtc-replace-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Creates an original plus its written replacement. */
+  const prepare = async (name, newName) => {
+    const sourcePath = join(dir, name);
+    fs.writeFileSync(sourcePath, `old ${name}`);
+    return {
+      sourcePath,
+      fileName: newName,
+      tempPath: await writeReplacement(sourcePath, `new ${name}`),
+    };
+  };
+
+  /** Maps every file in the directory to its content. */
+  const contents = () =>
+    Object.fromEntries(
+      fs
+        .readdirSync(dir)
+        .sort()
+        .map((name) => [name, fs.readFileSync(join(dir, name), "utf8")]),
+    );
+
+  it("leaves the original untouched until the swap", async () => {
+    await prepare("a.mp3", "b.mp3");
+    assert.equal(contents()["a.mp3"], "old a.mp3");
+  });
+
+  it("replaces a file under the same name", async () => {
+    const results = await swapInReplacements([await prepare("a.mp3", "a.mp3")]);
+    assert.deepEqual(results, [{ outputFilePath: join(dir, "a.mp3") }]);
+    assert.deepEqual(contents(), { "a.mp3": "new a.mp3" });
+  });
+
+  it("renames a file, also when only the case changes", async () => {
+    await swapInReplacements([
+      await prepare("a.mp3", "b.mp3"),
+      await prepare("c.mp3", "C.mp3"),
+    ]);
+    assert.deepEqual(contents(), { "C.mp3": "new c.mp3", "b.mp3": "new a.mp3" });
+  });
+
+  it("lets files trade names", async () => {
+    await swapInReplacements([
+      await prepare("a.mp3", "b.mp3"),
+      await prepare("b.mp3", "a.mp3"),
+    ]);
+    assert.deepEqual(contents(), { "a.mp3": "new b.mp3", "b.mp3": "new a.mp3" });
+  });
+
+  it("never overwrites an unrelated file", async () => {
+    fs.writeFileSync(join(dir, "taken.mp3"), "unrelated");
+    await swapInReplacements([await prepare("a.mp3", "taken.mp3")]);
+    assert.deepEqual(contents(), {
+      "taken (1).mp3": "new a.mp3",
+      "taken.mp3": "unrelated",
+    });
+  });
+
+  it("restores the original when a swap fails and still handles the others", async () => {
+    const broken = await prepare("a.mp3", "x.mp3");
+    fs.rmSync(broken.tempPath);
+    const results = await swapInReplacements([
+      broken,
+      await prepare("b.mp3", "y.mp3"),
+    ]);
+    assert.match(results[0].error, /ENOENT/);
+    assert.deepEqual(contents(), { "a.mp3": "old a.mp3", "y.mp3": "new b.mp3" });
   });
 });

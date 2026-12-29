@@ -4,6 +4,7 @@ export const config = {
   MAX_FILE_COUNT: 15,
   RECORDING_EXTENSIONS: [".wav", ".mp3"],
   UNSUPPORTED_RECORDING_ERROR: "Only .wav and .mp3 files are allowed.",
+  MP3_ONLY_ERROR: "Only .mp3 files can have their metadata fixed.",
 };
 
 /**
@@ -18,3 +19,14 @@ export const isSupportedRecording = (fileName) => {
     lowerName.endsWith(extension),
   );
 };
+
+/**
+ * Checks whether a file name has the MP3 extension.
+ *
+ * @param {string} fileName - File name or path.
+ * @returns {boolean} True for `.mp3` (case-insensitive).
+ */
+export const isMp3 = (fileName) =>
+  String(fileName || "")
+    .toLowerCase()
+    .endsWith(".mp3");

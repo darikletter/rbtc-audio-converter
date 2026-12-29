@@ -10,7 +10,7 @@ import {
   ALL_FORMATS,
   canEncodeAudio,
 } from "mediabunny";
-import { config } from "./config.js";
+import { config, isMp3 } from "./config.js";
 import { formatTitleDate } from "./file-utils.js";
 
 /**
@@ -32,6 +32,18 @@ export const createTitle = (
 ) => {
   return `${formatTitleDate(createdAt)} ${subject} ${formattedLesson} ${city} ${teacherAbbr}`;
 };
+
+/**
+ * Pins a date to UTC midnight of its local calendar day.
+ *
+ * Mediabunny writes the UTC day to the date tag, so an unpinned date can end up
+ * a day off from the local date used in the Title.
+ *
+ * @param {Date} date - Local date.
+ * @returns {Date} The same calendar day at UTC midnight.
+ */
+const toTagDate = (date) =>
+  new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 
 /**
  * Removes invalid prefixes from malformed WAV files by locating RIFF....WAVE.
@@ -164,9 +176,7 @@ export const processAudioFile = async ({
     createdAt,
   );
   const resolvedLogoPath = path.resolve(logoPath);
-  const isMp3Recording = String(fileName || "")
-    .toLowerCase()
-    .endsWith(".mp3");
+  const isMp3Recording = isMp3(fileName);
 
   try {
     const cleanBlob = isMp3Recording
@@ -216,7 +226,7 @@ export const processAudioFile = async ({
         album: tags.subjectName,
         albumArtist: config.ALBUM_ARTISTS,
         genre: "Christian Teaching",
-        date: createdAt,
+        date: toTagDate(createdAt),
         trackNumber: Number.parseInt(tags.formattedLesson, 10),
         images: [
           {

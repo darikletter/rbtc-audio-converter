@@ -54,6 +54,17 @@ The app saves the converted MP3 files of each batch in their own folder inside y
 
 Each file name uses the recording's original creation date, the subject abbreviation, lesson number, city abbreviation, and teacher abbreviation (e.g., `240625 CH 01 MN MM.mp3`), so the files stay organized. The full names are added as audio metadata.
 
+## Fix the metadata of finished MP3s
+
+If a finished MP3 has a wrong teacher, city, subject, lesson or date, you can correct it without converting the original recording again.
+
+1. At the top of the app, choose **Fix metadata**.
+2. Select the finished MP3 files. The app fills in the details it finds in them.
+3. Correct what is wrong and fill in any empty fields. A field stays empty if the selected files have different values or the app can't read it. The teacher, city and subject you enter apply to all selected files, so only select files that share them.
+4. Click **Update metadata**.
+
+The app **replaces the selected files** and renames them if their details change. The audio is not re-encoded. The folder that contains the files keeps its name. If a file can't be updated, its original is kept and the app shows which file failed.
+
 ## Notes
 
 - WAV and MP3 recordings are supported. (Malformed WAV files, such as those from Zoom with invalid headers, are automatically repaired).
